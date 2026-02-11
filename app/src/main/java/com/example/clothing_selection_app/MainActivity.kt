@@ -4,44 +4,47 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.clothing_selection_app.ui.theme.Clothing_selection_appTheme
+import com.example.clothing_selection_app.data.repository.WardrobeRepositoryImpl
+import com.example.clothing_selection_app.data.repository.WeatherRepositoryImpl
+import com.example.clothing_selection_app.data.source.local.db.InMemoryClothe
+import com.example.clothing_selection_app.data.source.remove.weather.FakeWeather
+import com.example.clothing_selection_app.domain.usecase.AddClotheUseCase
+import com.example.clothing_selection_app.domain.usecase.GetCurrentWeatherUseCase
+import com.example.clothing_selection_app.domain.usecase.GetWardrobeUseCase
+import com.example.clothing_selection_app.domain.usecase.PickOutfitUseCase
+import com.example.clothing_selection_app.presentation.PickScreen
+import com.example.clothing_selection_app.presentation.PickViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // 1) DataSources
+        val wardrobeDataSource = InMemoryClothe()
+        val weatherDataSource = FakeWeather()
+
+        // 2) Repository implementations (DATA) -> implement domain interfaces
+        val wardrobeRepository = WardrobeRepositoryImpl(wardrobeDataSource)
+        val weatherRepository = WeatherRepositoryImpl(weatherDataSource)
+
+        // 3) UseCases (DOMAIN)
+        val getWardrobe = GetWardrobeUseCase(wardrobeRepository)
+        val addClothe = AddClotheUseCase(wardrobeRepository)
+        val getWeather = GetCurrentWeatherUseCase(weatherRepository)
+        val pickRandom = PickOutfitUseCase(wardrobeRepository, weatherRepository)
+
+        // 4) ViewModel (Presentation)
+        val vm = PickViewModel(
+            getWardrobeUseCase = getWardrobe,
+            addClotheUseCase = addClothe,
+            pickOutfitUseCase = pickRandom,
+            getCurrentWeatherUseCase = getWeather
+        )
+
         setContent {
-            Clothing_selection_appTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
+            PickScreen(viewModel = vm)
         }
+
     }
 }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    Clothing_selection_appTheme {
-        Greeting("Android")
-    }
-}
