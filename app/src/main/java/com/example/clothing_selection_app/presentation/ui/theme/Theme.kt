@@ -1,6 +1,5 @@
-package com.example.clothing_selection_app.ui.theme
+package com.example.clothing_selection_app.presentation.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

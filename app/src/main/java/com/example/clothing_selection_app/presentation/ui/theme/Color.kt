@@ -1,4 +1,4 @@
-package com.example.clothing_selection_app.ui.theme
+package com.example.clothing_selection_app.presentation.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

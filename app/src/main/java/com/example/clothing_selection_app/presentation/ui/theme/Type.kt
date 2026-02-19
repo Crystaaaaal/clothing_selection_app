@@ -1,4 +1,4 @@
-package com.example.clothing_selection_app.ui.theme
+package com.example.clothing_selection_app.presentation.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

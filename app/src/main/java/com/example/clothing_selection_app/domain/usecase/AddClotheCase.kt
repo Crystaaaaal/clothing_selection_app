@@ -2,16 +2,16 @@ package com.example.clothing_selection_app.domain.usecase
 
 import android.util.Log
 import com.example.clothing_selection_app.domain.model.Clothe
-import com.example.clothing_selection_app.domain.repository.WardrobeRepository
+import com.example.clothing_selection_app.domain.repository.ClotheRepository
 
 class AddClotheUseCase(
-    private val wardrobeRepository: WardrobeRepository
+    private val clotheRepository: ClotheRepository
 ) {
 
     suspend operator fun invoke(clothe: Clothe) {
         Log.i("AddClotheUseCase", "Добавление одежды")
         validate(clothe)
-        wardrobeRepository.addClothe(clothe)
+        clotheRepository.addClothe(clothe)
     }
 
     private fun validate(clothe: Clothe) {

@@ -3,28 +3,28 @@ package com.example.clothing_selection_app.presentation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
 import com.example.clothing_selection_app.domain.model.Clothe
 import com.example.clothing_selection_app.domain.model.ClotheType
 import com.example.clothing_selection_app.domain.model.OutfitResult
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PickScreen(
-    viewModel: PickViewModel
-) {
+fun PickScreen(viewModel: PickViewModel) {
+
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.load() }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Подбор одежды") }) }
     ) { padding ->
+
         LazyColumn(
             modifier = Modifier
                 .padding(padding)
@@ -33,12 +33,38 @@ fun PickScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            // Погода
+
+            item {
+                Card {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Погода по городу (почасово)", style = MaterialTheme.typography.titleMedium)
+
+                        OutlinedTextField(
+                            value = state.cityInput,
+                            onValueChange = viewModel::onCityChange,
+                            label = { Text("Город") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = { viewModel.loadWeather() }) {
+                                Text("Загрузить погоду")
+                            }
+                            OutlinedButton(onClick = { viewModel.load() }) {
+                                Text("Обновить всё")
+                            }
+                        }
+                    }
+                }
+            }
+
+
             item {
                 Card {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Текущая погода", style = MaterialTheme.typography.titleMedium)
-                        val w = state.weather
+                        Text("Выбранный час", style = MaterialTheme.typography.titleMedium)
+
+                        val w = state.selectedWeather
                         if (w == null) {
                             Text("Нет данных о погоде")
                         } else {
@@ -50,16 +76,41 @@ fun PickScreen(
                 }
             }
 
+
+            item {
+                Card {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Почасовой прогноз (сегодня)", style = MaterialTheme.typography.titleMedium)
+
+                        if (state.hourlyWeather.isEmpty()) {
+                            Text("Нет почасовых данных")
+                        } else {
+                            // Выводим 24 часа: кнопки выбора + кратко по погоде
+                            state.hourlyWeather.forEachIndexed { index, w ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    val selected = index == state.selectedHourIndex
+                                    AssistChip(
+                                        onClick = { viewModel.onHourSelect(index) },
+                                        label = { Text(if (selected) "Час ${index} ✓" else "Час $index") }
+                                    )
+                                    Text("${w.temperature}°C, ощущ. ${w.feelsLike}°C, ${w.weatherState}")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Выбор типов одежды (чекбоксы)
             item {
                 Card {
-                    Column(
-                        Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Что ты сегодня наденешь?", style = MaterialTheme.typography.titleMedium)
 
-                        // простой вывод в несколько строк
                         ClotheType.values().forEach { type ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -68,9 +119,7 @@ fun PickScreen(
                                 val checked = state.selectedTypes.contains(type)
                                 Checkbox(
                                     checked = checked,
-                                    onCheckedChange = { enabled ->
-                                        viewModel.onTypeToggle(type, enabled)
-                                    }
+                                    onCheckedChange = { enabled -> viewModel.onTypeToggle(type, enabled) }
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(type.name)
@@ -80,9 +129,6 @@ fun PickScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(onClick = { viewModel.onPickOutfitClicked() }) {
                                 Text("Подобрать комплект")
-                            }
-                            OutlinedButton(onClick = { viewModel.load() }) {
-                                Text("Обновить")
                             }
                         }
                     }
@@ -102,24 +148,19 @@ fun PickScreen(
             // Результат подбора комплекта
             item {
                 Card {
-                    Column(
-                        Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Результат подбора", style = MaterialTheme.typography.titleMedium)
 
                         val result: OutfitResult? = state.outfitResult
                         if (result == null || result.outfit.items.isEmpty()) {
                             Text("Пока ничего не подобрано")
                         } else {
-                            // показываем найденные вещи (частичный успех тоже показываем)
                             result.outfit.items.entries.forEach { (type, clothe) ->
                                 Text(type.name, style = MaterialTheme.typography.labelLarge)
                                 ClotheRow(clothe)
                                 Spacer(Modifier.height(8.dp))
                             }
 
-                            // если чего-то не хватает — показываем отдельным текстом (можешь убрать, если достаточно state.message)
                             if (result.missingTypes.isNotEmpty()) {
                                 Text(
                                     text = "Не хватает: " + result.missingTypes.joinToString { it.name.lowercase() },
@@ -190,9 +231,7 @@ fun PickScreen(
 
             items(state.wardrobe) { item ->
                 Card {
-                    Column(Modifier.padding(12.dp)) {
-                        ClotheRow(item)
-                    }
+                    Column(Modifier.padding(12.dp)) { ClotheRow(item) }
                 }
             }
         }

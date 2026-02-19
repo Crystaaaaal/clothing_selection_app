@@ -8,9 +8,9 @@ class GetCurrentWeatherUseCase(
     private val weatherRepository: WeatherRepository
 ) {
 
-    suspend operator fun invoke(): Weather {
+    suspend operator fun invoke(city :String): List<Weather> {
         Log.i("GetCurrentWeatherUseCase", "Получение погоды")
-        return weatherRepository.getCurrentWeather()
+        return weatherRepository.getCurrentWeather(city)
 
     }
 }
